@@ -49,6 +49,8 @@ python install_runtime.py
 
 首次启动前必须先执行安装器。安装器会依次完成硬件检测、后端选择、下载、SHA256 校验、安全解压、`llama-server --version` 与 `--list-devices` 验证，最后生成本机专用的 `runtime_config.json`。下载缓存、源码缓存和安装结果都保存在节点的 `runtime/` 目录中。
 
+Windows CUDA 新安装默认预留 3072 MiB 显存，减少视频推理时使用共享 GPU 内存的风险。已有安装可在 `runtime_config.json` 中将 `runtime_options.fit_target_mib` 改为 `3072`，重启 ComfyUI 后生效。预留过多可能使更多模型层在 CPU 上运行，降低推理速度。
+
 如果 Windows 报告 `WinError 5` 拒绝访问，先关闭正在运行的 ComfyUI，再使用当前 Windows 用户在节点目录重新执行 `python install_runtime.py --force`。节点启动 llama-server 时会把工作目录设在自定义节点目录，不依赖 runtime 文件夹作为当前目录；这样可以避开旧安装中 runtime 子目录继承的限制性 ACL。
 
 安装器命令：
