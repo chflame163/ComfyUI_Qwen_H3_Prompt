@@ -265,6 +265,23 @@ prompt = 参考这两张产品图，生成一组电商详情页文案与卖点�
 若关闭 `force unload model`，内置服务会继续占用约 20 GB 显存，模型配置不变时下一次可直接复用；再次开启并运行节点、模型配置发生变化或退出 ComfyUI 时会终止驻留服务。
 
 
+### Windows CUDA 推理缓慢或超时
+
+如果推理长时间没有输出，甚至出现 `TimeoutError`，请在任务管理器中查看 `llama-server.exe` 的共享 GPU 内存用量。如果专用显存接近用满，同时共享 GPU 内存用量明显增加，可以尝试以下调整。
+
+1. 打开节点目录下的 `runtime_config.json`，记下 `runtime_options` 中 `fit_target_mib` 的原值（默认 `1536`）。
+2. 保持 `fit` 为 `true`、`n_gpu_layers` 为 `"auto"`，将 `fit_target_mib` 改为 `3072`。
+3. 重启 ComfyUI，用相同输入比较推理耗时和共享 GPU 内存用量。
+
+在一台配备 RTX 5070 Ti（16 GB）的 Windows 电脑上，使用 llama.cpp `b12464`、一张图片和 14.38 秒参考视频（每秒采样 2 帧）测试，结果如下。
+
+| 预留目标 | 观察到的共享 GPU 内存用量 | 提示词推理耗时 |
+| --- | ---: | ---: |
+| 1536 MiB | 约 1486 MiB | 900 秒后超时 |
+| 3072 MiB | 约 152 MiB | 113.41 秒 |
+
+表中为单机多次运行的观察结果。预留目标过高可能使更多模型层在 CPU 上运行。如果推理变慢，请恢复原值并重启 ComfyUI。
+
 ## 上游来源与许可证
 
 - MiniMax H3 Skill 来自 [`MiniMax-AI/MiniMax-H3`](https://github.com/MiniMax-AI/MiniMax-H3) commit `d21241f0a4b3acbb34c97dae47fa417b7065e438`，官方文件保存在 `skills/`。
