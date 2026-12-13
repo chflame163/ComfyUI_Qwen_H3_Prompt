@@ -51,13 +51,15 @@ def _reference_video_details(
     videos: list,
     sample_frames_per_second: int,
 ) -> list[tuple]:
+    # H3 workflows round 15 seconds at 24 fps up to 362 frames (17n + 5).
+    limit = 362 / REFERENCE_VIDEO_FPS if len(videos) == 1 else MAX_REFERENCE_VIDEO_SECONDS
     return _video_details(
         videos,
         REFERENCE_VIDEO_FPS,
         sample_frames_per_second,
         max_videos=MAX_REFERENCE_VIDEOS,
-        max_video_seconds=MAX_REFERENCE_VIDEO_SECONDS,
-        max_total_seconds=MAX_REFERENCE_VIDEO_SECONDS,
+        max_video_seconds=limit,
+        max_total_seconds=limit,
     )
 
 
