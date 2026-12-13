@@ -913,7 +913,7 @@ def write_runtime_config(
         "runtime_options": {
             "n_gpu_layers": 0 if package.backend == "cpu" else "auto",
             "fit": package.backend != "cpu",
-            "fit_target_mib": 3072 if context.platform_name == "windows" and package.backend.startswith("cuda") else 1536,
+            "fit_target_mib": 1536,
             "flash_attention": "auto",
         },
         "detected_gpus": list(hardware.gpu_names),
