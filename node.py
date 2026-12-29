@@ -25,6 +25,7 @@ from .common import (
     validate_images,
     video_details as _video_details,
 )
+from .media import reference_audio_summary, text_content
 from .skills import (
     get_skill_names,
     detect_h3_mode,
@@ -81,8 +82,9 @@ def _user_content(
     images: list,
     video_details: list[tuple],
     mode: str,
+    audio_summary: str = "",
 ) -> tuple[list[dict[str, object]], str]:
-    return media_content(
+    content, assets = media_content(
         images,
         video_details,
         REFERENCE_VIDEO_FPS,
@@ -91,6 +93,16 @@ def _user_content(
             f"User request:\n{prompt}\n\nTarget duration: {duration:.2f} seconds."
         ),
     )
+    if audio_summary:
+        content.append(
+            text_content(
+                f"Connected standalone audio references: {audio_summary}. "
+                "Only labels and durations are available here. Use the user's description "
+                "for the role and content of each clip. Do not invent audible details."
+            )
+        )
+        assets = f"{assets}, {audio_summary}" if images or video_details else audio_summary
+    return content, assets
 
 
 class QwenH3Prompt(io.ComfyNode):
@@ -206,6 +218,19 @@ class QwenH3Prompt(io.ComfyNode):
                         max=3,
                     ),
                 ),
+                io.Autogrow.Input(
+                    "reference_audios",
+                    optional=True,
+                    template=io.Autogrow.TemplatePrefix(
+                        input=io.Audio.Input(
+                            "reference_audio",
+                            tooltip="Select Ref2VA. Qwen receives labels and durations only. Connect the same audio to H3.",
+                        ),
+                        prefix="reference_audio_",
+                        min=0,
+                        max=3,
+                    ),
+                ),
             ],
             outputs=[
                 io.String.Output("h3_prompt"),
@@ -230,6 +255,7 @@ class QwenH3Prompt(io.ComfyNode):
         force_unload_model,
         reference_images=None,
         reference_videos=None,
+        reference_audios=None,
     ) -> io.NodeOutput:
         total_started = time.perf_counter()
         content = None
@@ -250,12 +276,14 @@ class QwenH3Prompt(io.ComfyNode):
             LOGGER.info("[Qwen H3] Preparing multimodal input")
             images = _autogrow_values(reference_images)
             videos = _autogrow_values(reference_videos)
+            audios = _autogrow_values(reference_audios)
             _validate_reference_images(images)
             video_details = _reference_video_details(
                 videos,
                 video_sample_frames_per_sec,
             )
-            mode = detect_h3_mode(len(images), len(videos))
+            mode = detect_h3_mode(len(images), len(videos), len(audios))
+            audio_summary = reference_audio_summary(audios)
             model = _resolve_model(llm_model)
             projector = _resolve_model(vision_model)
             settings = _sampling_settings(think_mode)
@@ -343,6 +371,7 @@ class QwenH3Prompt(io.ComfyNode):
                     images,
                     video_details,
                     mode,
+                    audio_summary,
                 )
                 LOGGER.info(
                     "[Qwen H3] Multimodal input ready | mode=%s | assets=%s | elapsed %.2f s",

@@ -329,13 +329,15 @@ SILENCE_REQUEST_PATTERNS = (
 )
 
 
-def detect_h3_mode(image_count: int, video_count: int) -> str | None:
+def detect_h3_mode(image_count: int, video_count: int, audio_count: int = 0) -> str | None:
     """Resolve modes that do not require understanding the user's image intent."""
     if not 0 <= image_count <= 9:
         raise ValueError("Reference image count must be between 0 and 9")
     if not 0 <= video_count <= 3:
         raise ValueError("Reference video count must be between 0 and 3")
-    if video_count or image_count > 2:
+    if not 0 <= audio_count <= 3:
+        raise ValueError("Reference audio count must be between 0 and 3")
+    if audio_count or video_count or image_count > 2:
         return "ref2va"
     if image_count == 0:
         return "t2va"

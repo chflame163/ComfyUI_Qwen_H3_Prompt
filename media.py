@@ -3,9 +3,33 @@ from __future__ import annotations
 import base64
 import io
 import math
+from numbers import Integral
 
 import numpy as np
 from PIL import Image
+
+
+def reference_audio_summary(audios: list) -> str:
+    """Describe connected ComfyUI AUDIO clips without reading their samples."""
+    labels = []
+    for index, audio in enumerate(audios, 1):
+        if not isinstance(audio, dict):
+            raise ValueError(f"Audio {index} must be a ComfyUI AUDIO input.")
+        shape = getattr(audio.get("waveform"), "shape", None)
+        rate = audio.get("sample_rate")
+        if not isinstance(rate, Integral) or isinstance(rate, bool) or rate <= 0:
+            raise ValueError(f"Audio {index} must have a positive integer sample_rate.")
+        if (
+            not isinstance(shape, (tuple, list))
+            or len(shape) != 3
+            or not all(isinstance(size, Integral) and size > 0 for size in shape)
+            or shape[0] != 1
+        ):
+            raise ValueError(
+                f"Audio {index} must contain one non-empty clip shaped [1, channels, samples]."
+            )
+        labels.append(f"<Audio {index}> ({shape[2] / rate:.6g} s)")
+    return ", ".join(labels)
 
 
 def sample_indices_per_second(
